@@ -20,7 +20,13 @@ class VncClient(private val socketFile: File, private val onFrame: (Bitmap) -> U
 
     fun start() {
         running = true
-        Thread({ runCatching { loop() }; running = false }, "dreer-vnc").start()
+        Thread({
+            while (running) {
+                runCatching { loop() }
+                runCatching { socket?.close() }
+                if (running) Thread.sleep(700) // QEMU may not have created the socket yet
+            }
+        }, "dreer-vnc").start()
     }
 
     fun stop() {

@@ -11,6 +11,17 @@ import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.asImageBitmap
@@ -40,7 +51,10 @@ class VmDisplayActivity : ComponentActivity() {
         val vmId = intent.getStringExtra(EXTRA_VM_ID)
         val vmName = vmId?.let { AppState.vmRepository.getVm(it)?.name } ?: "No VM selected"
         if (vmId != null) {
-            vnc = VncClient(File(filesDir, "vms/$vmName/display.vnc")) { frames.value = it }.also { it.start() }
+            vnc = VncClient(File(filesDir, "vms/$vmName/display.vnc")) {
+                if (frames.value == null) AppState.controller.markBooted(vmId)
+                frames.value = it
+            }.also { it.start() }
         }
         if (intent.getBooleanExtra(EXTRA_START_IN_PIP, false)) {
             window.decorView.post { enterPip() }
@@ -52,7 +66,19 @@ class VmDisplayActivity : ComponentActivity() {
                     val bmp = frame
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         if (bmp == null) {
-                            Text("Waiting for $vmName to start...")
+                            var seconds by remember { mutableIntStateOf(0) }
+                            LaunchedEffect(Unit) { while (true) { delay(1000); seconds++ } }
+                            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(32.dp)) {
+                                CircularProgressIndicator()
+                                Text("Starting $vmName", modifier = Modifier.padding(top = 16.dp), style = MaterialTheme.typography.titleMedium)
+                                Text("%d:%02d".format(seconds / 60, seconds % 60), style = MaterialTheme.typography.headlineSmall)
+                                Text(
+                                    AppState.controller.accelLabel(),
+                                    modifier = Modifier.padding(top = 8.dp),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    textAlign = TextAlign.Center,
+                                )
+                            }
                         } else {
                             Image(
                                 bitmap = bmp.asImageBitmap(),

@@ -13,6 +13,8 @@ data class Vm(
     val root: Boolean,
     val groupId: String? = null,
     val running: Boolean = false,
+    /** True from Start until the guest's screen first appears. */
+    val booting: Boolean = false,
 )
 
 /** Market catalog entry. [apiLevel] is null where the API level is not yet published. */

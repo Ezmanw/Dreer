@@ -92,15 +92,21 @@ fun VmsScreen() {
     }
 
     val renderCard: @Composable (Vm) -> Unit = { vm ->
+        fun openDisplay() = context.startActivity(
+            android.content.Intent(context, VmDisplayActivity::class.java)
+                .putExtra(VmDisplayActivity.EXTRA_VM_ID, vm.id),
+        )
         VmCard(
             vm = vm,
             onStartStop = {
                 if (vm.running) {
                     AppState.controller.stop(vm)
                 } else {
-                    AppState.controller.start(vm)?.let { Toast.makeText(context, it, Toast.LENGTH_LONG).show() }
+                    val err = AppState.controller.start(vm)
+                    if (err == null) openDisplay() else Toast.makeText(context, err, Toast.LENGTH_LONG).show()
                 }
             },
+            onOpen = { openDisplay() },
             onPip = {
                 context.startActivity(
                     android.content.Intent(context, VmDisplayActivity::class.java)
@@ -278,6 +284,7 @@ private fun GroupHeader(
 private fun VmCard(
     vm: Vm,
     onStartStop: () -> Unit,
+    onOpen: () -> Unit,
     onPip: () -> Unit,
     onEdit: () -> Unit,
     onMove: () -> Unit,
@@ -291,14 +298,18 @@ private fun VmCard(
         if (vm.root) add("Root")
     }.joinToString(" · ")
 
-    ElevatedCard(Modifier.fillMaxWidth()) {
+    ElevatedCard(onClick = onOpen, enabled = vm.running, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(vm.name, style = MaterialTheme.typography.titleMedium)
                     Text(details, style = MaterialTheme.typography.bodySmall)
                     Text(
-                        if (vm.running) "Running" else "Stopped",
+                        when {
+                            vm.booting -> "Starting… tap to watch"
+                            vm.running -> "Running · tap to open"
+                            else -> "Stopped"
+                        },
                         style = MaterialTheme.typography.labelMedium,
                         color = if (vm.running) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
                     )
@@ -330,6 +341,9 @@ private fun VmCard(
                         )
                     }
                 }
+            }
+            if (vm.booting) {
+                androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp))
             }
             Row(
                 modifier = Modifier.padding(top = 8.dp),

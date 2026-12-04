@@ -8,7 +8,7 @@ android {
     // QEMU ships as lib*.so and must be extracted to nativeLibraryDir to be executable.
     packaging { jniLibs { useLegacyPackaging = true } }
     namespace = "dev.dreer.app"
-    compileSdk = 37
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "dev.dreer.app"

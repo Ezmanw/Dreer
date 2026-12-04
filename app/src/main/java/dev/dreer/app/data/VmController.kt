@@ -32,15 +32,26 @@ class VmController(context: Context, private val repo: VmRepository) {
         if (!backend.supports(config)) return "No engine for ${config.arch} in this build."
         return runCatching {
             handles[vm.id] = backend.start(config)
-            repo.setRunning(vm.id, true)
+            repo.upsertVm(vm.copy(running = true, booting = true))
             null
         }.getOrElse { it.message ?: "Failed to start" }
     }
 
     fun stop(vm: Vm) {
         handles.remove(vm.id)?.stop()
-        repo.setRunning(vm.id, false)
+        repo.getVm(vm.id)?.let { repo.upsertVm(it.copy(running = false, booting = false)) }
     }
+
+    /** Called when the guest's screen first appears. */
+    fun markBooted(vmId: String) {
+        repo.getVm(vmId)?.takeIf { it.booting }?.let { repo.upsertVm(it.copy(booting = false)) }
+    }
+
+    /** Human-readable acceleration mode, shown while booting so slow starts are explained. */
+    fun accelLabel(): String =
+        if (AppState.settings.value.cpuAcceleration && kvmAvailable) "Hardware accelerated (KVM)"
+        else "Software emulation (no hardware acceleration), first boot can take several minutes"
+
 
     private fun toConfig(vm: Vm): VmConfig {
         val s = AppState.settings.value
