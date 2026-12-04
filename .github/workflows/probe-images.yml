@@ -20,7 +20,7 @@ jobs:
             ls -la out_$f
           done
           file out_boot/kernel
-          echo "== init_boot ramdisk"; (cd out_init_boot && file ramdisk; mkdir r && cd r && (lz4 -dc ../ramdisk 2>/dev/null || zcat ../ramdisk) | cpio -t 2>/dev/null | head -30)
-          echo "== vendor ramdisk fragments"; ls -la out_vendor_boot
-          echo "== fstab in vendor ramdisk"; (cd out_vendor_boot && for r in vendor_ramdisk*; do echo "-- $r"; file $r; (lz4 -dc $r 2>/dev/null || zcat $r 2>/dev/null) | cpio -it 2>/dev/null | grep -i "fstab\|init.*rc\|first_stage" | head; done)
-          echo "== super.img"; file super.img; ls -la super.img
+          echo "== bootconfig"; cat out_vendor_boot/bootconfig; echo
+          echo "== dtb"; xxd out_vendor_boot/dtb | head -3
+          echo "== fstab"; (cd out_vendor_boot && (lz4 -dc vendor_ramdisk00 | cpio -i --quiet --no-absolute-filenames 2>/dev/null); ls first_stage_ramdisk/system/etc; cat first_stage_ramdisk/system/etc/fstab.cf.ext4.cts)
+          echo "== kernel cmdline hints"; strings out_boot/kernel | grep -i "androidboot\|CONFIG_CMDLINE" | head -5
