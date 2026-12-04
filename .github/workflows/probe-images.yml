@@ -1,0 +1,15 @@
+name: Probe Cuttlefish images
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Inspect download page
+        run: |
+          BID=17087704
+          URL="https://ci.android.com/builds/submitted/$BID/aosp_cf_arm64_only_phone-userdebug/latest/aosp_cf_arm64_only_phone-img-$BID.zip"
+          curl -sSL --max-time 60 -o page.html "$URL"
+          wc -c page.html
+          grep -o 'https\?://[^"'"'"' )<>]*' page.html | sort -u | head -30
+          echo ---- script-ish lines
+          grep -n -i "redirect\|location\|download\|bid\|artifact" page.html | cut -c1-240 | head -30
