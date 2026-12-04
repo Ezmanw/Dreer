@@ -102,8 +102,11 @@ fun VmsScreen() {
                 if (vm.running) {
                     AppState.controller.stop(vm)
                 } else {
-                    val err = AppState.controller.start(vm)
-                    if (err == null) openDisplay() else Toast.makeText(context, err, Toast.LENGTH_LONG).show()
+                    AppState.controller.startAsync(
+                        vm,
+                        onStarted = { openDisplay() },
+                        onError = { Toast.makeText(context, it, Toast.LENGTH_LONG).show() },
+                    )
                 }
             },
             onOpen = { openDisplay() },

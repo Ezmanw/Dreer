@@ -24,8 +24,7 @@ class VmController(context: Context, private val repo: VmRepository) {
     )
     private val handles = HashMap<String, VmHandle>()
 
-    /** Returns null on success, or a message to show the user. */
-    fun start(vm: Vm): String? {
+    private fun validate(vm: Vm): String? {
         if (!backend.isAvailable()) {
             return "No VM engine bundled yet. QEMU binaries are not part of this build."
         }
@@ -34,11 +33,30 @@ class VmController(context: Context, private val repo: VmRepository) {
         }
         val config = runCatching { toConfig(vm) }.getOrElse { return it.message }
         if (!backend.supports(config)) return "No engine for ${config.arch} in this build."
-        return runCatching {
-            handles[vm.id] = backend.start(config)
-            repo.upsertVm(vm.copy(running = true, booting = true))
-            null
-        }.getOrElse { it.message ?: "Failed to start" }
+        return null
+    }
+
+    /** Copies disks and launches QEMU. Slow (the first start copies the multi-GB disk), so never call on the UI thread. */
+    private fun launch(vm: Vm): String? = runCatching {
+        handles[vm.id] = backend.start(toConfig(vm))
+        null
+    }.getOrElse { it.message ?: "Failed to start" }
+
+    /**
+     * Quick checks run now; the heavy work runs on a background thread so the UI never freezes.
+     * [onStarted] fires as soon as the checks pass (open the VM screen), [onError] on any failure.
+     */
+    fun startAsync(vm: Vm, onStarted: () -> Unit, onError: (String) -> Unit) {
+        validate(vm)?.let { onError(it); return }
+        repo.upsertVm(vm.copy(running = true, booting = true))
+        onStarted()
+        Thread {
+            val err = launch(vm)
+            if (err != null) {
+                repo.getVm(vm.id)?.let { repo.upsertVm(it.copy(running = false, booting = false)) }
+                android.os.Handler(android.os.Looper.getMainLooper()).post { onError(err) }
+            }
+        }.start()
     }
 
     /**
