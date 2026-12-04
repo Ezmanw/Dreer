@@ -4,17 +4,12 @@ jobs:
   probe:
     runs-on: ubuntu-24.04
     steps:
-      - name: Find latest build
+      - name: Resolve build and fetch image zip
         run: |
-          set -x
-          for b in aosp-android-latest-release aosp-main; do
-            for t in aosp_cf_arm64_only_phone-userdebug aosp_cf_arm64_only_phone-trunk_staging-userdebug; do
-              echo "== $b / $t"
-              curl -sSL -o /dev/null -w '%{http_code} %{url_effective}\n' --max-time 30 \
-                "https://ci.android.com/builds/latest/branches/$b/targets/$t/view/BUILD_INFO" || true
-            done
-          done
-      - name: Try fetching an images zip listing
-        run: |
-          set -x
-          curl -sSL --max-time 30 "https://ci.android.com/builds/latest/branches/aosp-android-latest-release/targets/aosp_cf_arm64_only_phone-userdebug/view/BUILD_INFO" | head -c 1500 || true
+          BID=$(curl -sSL -o /dev/null -w '%{url_effective}' "https://ci.android.com/builds/latest/branches/aosp-android-latest-release/targets/aosp_cf_arm64_only_phone-userdebug/view/BUILD_INFO" | sed -E 's#.*/submitted/([0-9]+)/.*#\1#')
+          echo "build id: $BID"
+          URL="https://ci.android.com/builds/submitted/$BID/aosp_cf_arm64_only_phone-userdebug/latest/aosp_cf_arm64_only_phone-img-$BID.zip"
+          curl -sSIL --max-time 30 "$URL" | grep -i "^HTTP\|content-length\|content-type\|^location" | head -8
+          curl -sSL --max-time 900 -o img.zip "$URL" -w 'downloaded %{size_download} bytes, http %{http_code}\n'
+          file img.zip
+          unzip -l img.zip | head -60
