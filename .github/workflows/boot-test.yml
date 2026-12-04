@@ -32,5 +32,5 @@ jobs:
             -netdev user,id=n0 -device virtio-net-pci,netdev=n0 \
             -serial file:serial.log -display none -monitor none -no-reboot || true
           echo "=== serial log lines: $(wc -l < serial.log)"
-          echo "=== block/pci/gpt lines"; grep -n -i "virtio\|vda\|vdb\|gpt\|pci\|blk\|partition\|by-name\|ueventd\|uevent" serial.log | grep -v "Loading module\|Loaded kernel module" | cut -c1-230 | head -70
-          echo "=== init region"; awk '/init first stage started/{f=1} f' serial.log | cut -c1-230 | head -60
+          echo "=== after switch root"; awk '/Switching root/{f=1} f' serial.log | cut -c1-240 | head -150
+          echo "=== last 25"; tail -25 serial.log | cut -c1-240
