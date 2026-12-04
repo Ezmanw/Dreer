@@ -10,7 +10,7 @@ sudo mkdir -p "$WORK" && sudo chown "$USER" "$WORK"; mkdir -p "$OUT"
 cd "$WORK"
 
 sudo apt-get update -qq
-sudo apt-get install -y -qq android-sdk-libsparse-utils gdisk lz4 cpio >/dev/null
+sudo apt-get install -y -qq android-sdk-libsparse-utils gdisk lz4 cpio erofs-utils e2fsprogs >/dev/null
 curl -sSL 'https://android.googlesource.com/platform/system/tools/mkbootimg/+/refs/heads/main/unpack_bootimg.py?format=TEXT' | base64 -d > unpack_bootimg.py
 
 PAGE="https://ci.android.com/builds/submitted/$BID/aosp_cf_arm64_only_phone-userdebug/latest/aosp_cf_arm64_only_phone-img-$BID.zip"
@@ -29,10 +29,51 @@ cat out_vendor_boot/vendor_ramdisk00 out_init_boot/ramdisk > "$OUT/ramdisk.img"
 # params, plus what a bootloader would pass for an unlocked A/B device.
 VCMD=$(python3 ../unpack_bootimg.py --boot_img vendor_boot.img --out /tmp/vb --format=mkbootimg | sed -E "s/.*--vendor_cmdline '([^']*)'.*/\1/" | sed 's/ bootconfig//')
 BC=$(grep -v '^kernel\.' out_vendor_boot/bootconfig | tr '\n' ' ')
-echo "$VCMD $BC console=ttyAMA0 androidboot.slot_suffix=_a androidboot.force_normal_boot=1 androidboot.fstab_suffix=cf.ext4.cts androidboot.verifiedbootstate=orange androidboot.vbmeta.device_state=unlocked androidboot.selinux=permissive androidboot.boot_devices=4010000000.pcie androidboot.serialno=DREER0001" > "$OUT/cmdline.txt"
+BASE_CMD="$VCMD $BC console=ttyAMA0 androidboot.slot_suffix=_a androidboot.force_normal_boot=1 androidboot.fstab_suffix=cf.ext4.cts androidboot.verifiedbootstate=orange androidboot.vbmeta.device_state=unlocked androidboot.selinux=permissive androidboot.boot_devices=4010000000.pcie androidboot.serialno=DREER0001"
 
 # Disk. super.img is an Android sparse image; the disk needs it raw.
 simg2img super.img super.raw
+
+# apexd aborts when /vendor/apex holds two variants of one module (for example gatekeeper
+# "cf_remote" vs "nonsecure") unless the bootloader names the one to use. Read the super
+# partition's logical-partition table, extract vendor_a, find modules with several variants
+# and pick the non-secure one, as Cuttlefish's launcher does.
+python3 - <<'PY' > apex_args.txt
+import struct, subprocess, os, re, collections
+f = open("super.raw", "rb")
+f.seek(4096); geo = f.read(4096)
+assert struct.unpack_from("<I", geo, 0)[0] == 0x616c4467, "bad LP geometry"
+f.seek(12288); hdr = f.read(256)
+assert struct.unpack_from("<I", hdr, 0)[0] == 0x414c5030, "bad LP header"
+header_size = struct.unpack_from("<I", hdr, 8)[0]
+poff, pn, psz, eoff, en, esz = struct.unpack_from("<6I", hdr, 0x4c)
+tables = 12288 + header_size
+f.seek(tables + poff); parts = f.read(pn * psz)
+f.seek(tables + eoff); exts = f.read(en * esz)
+out = None
+for i in range(pn):
+    name = parts[i*psz:i*psz+36].split(b"\0")[0].decode()
+    _, first, num, _ = struct.unpack_from("<4I", parts, i*psz + 36)
+    if name != "vendor_a": continue
+    out = open("vendor.img", "wb")
+    for e in range(first, first + num):
+        sectors, ttype, tdata, src = struct.unpack_from("<QIQI", exts, e*esz)
+        f.seek(tdata * 512); left = sectors * 512
+        while left:
+            chunk = f.read(min(left, 1 << 20)); out.write(chunk); left -= len(chunk)
+    out.close()
+assert out, "vendor_a not found"
+subprocess.run(["fsck.erofs", "--extract=vendor_x", "vendor.img"], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+apexes = sorted(x[:-5] for x in os.listdir("vendor_x/apex") if x.endswith(".apex"))
+groups = collections.defaultdict(list)
+for a in apexes: groups[a.rsplit(".", 1)[0]].append(a)
+for module, names in sorted(groups.items()):
+    if len(names) < 2: continue
+    pick = next((n for n in names if "nonsecure" in n), names[0])
+    print(f"androidboot.vendor.apex.{module}={pick}", end=" ")
+PY
+echo "apex args: $(cat apex_args.txt)"
+echo "$BASE_CMD $(cat apex_args.txt)" > "$OUT/cmdline.txt"
 DISK="$WORK/disk.img"; rm -f "$DISK"
 truncate -s 14G "$DISK"
 sgdisk -og "$DISK" >/dev/null
@@ -53,7 +94,8 @@ addpart vbmeta_system_a 1 vbmeta_system.img
 addpart vbmeta_vendor_dlkm_a 1 vbmeta_vendor_dlkm.img
 addpart vbmeta_system_dlkm_a 1 vbmeta_system_dlkm.img
 addpart misc 2
-addpart metadata 64
+mkfs.ext4 -q -F metadata.img 64M 2>/dev/null || { truncate -s 64M metadata.img; mkfs.ext4 -q -F metadata.img; }
+addpart metadata 64 metadata.img
 addpart userdata 4096
 sgdisk -p "$DISK"
 
