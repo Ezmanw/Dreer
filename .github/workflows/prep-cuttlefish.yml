@@ -1,0 +1,19 @@
+name: Prepare Cuttlefish image
+on:
+  workflow_dispatch:
+    inputs:
+      build_id:
+        description: ci.android.com build id (aosp_cf_arm64_only_phone-userdebug)
+        default: "17087704"
+jobs:
+  prep:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build bundle
+        run: scripts/prep-cuttlefish.sh "${{ inputs.build_id }}" "$GITHUB_WORKSPACE/bundle"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cuttlefish-arm64-${{ inputs.build_id }}
+          path: bundle/*
+          compression-level: 0

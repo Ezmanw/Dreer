@@ -392,7 +392,7 @@ private fun VmEditDialog(initial: Vm?, onDismiss: () -> Unit, onSave: (Vm) -> Un
                     value = release,
                     onValueChange = { release = it },
                     valueRange = 2f..17f,
-                    steps = 15,
+                    steps = 14,
                 )
                 ToggleItem("GApps", null, gapps) { gapps = it }
                 ToggleItem("Root", null, root) { root = it }
