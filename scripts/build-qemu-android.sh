@@ -33,6 +33,7 @@ wrap nm "$TOOLCHAIN/bin/llvm-nm"
 wrap strip "$TOOLCHAIN/bin/llvm-strip"
 wrap objcopy "$TOOLCHAIN/bin/llvm-objcopy"
 wrap ld "$TOOLCHAIN/bin/ld.lld"
+wrap pkg-config "$(command -v pkg-config)"
 export PATH="$WORK/bin:$PATH"
 
 cat > "$WORK/cross.txt" <<CROSS
