@@ -85,13 +85,13 @@ mkdir -p qemu-build && cd qemu-build
   --disable-gtk --disable-sdl --disable-opengl --disable-slirp \
   --enable-vnc --enable-kvm \
   --disable-vhost-user --disable-vhost-net --disable-vhost-kernel --disable-vhost-crypto --disable-vhost-vdpa \
-  --disable-libvduse --disable-vduse-blk-export --disable-vhost-user-blk-server \
+  --disable-virtfs --disable-libvduse --disable-vduse-blk-export --disable-vhost-user-blk-server \
   --prefix="$OUT"
-make -j"$(nproc)"
-make install
+# Build only the emulators; the full target also builds qtest binaries that fail on Android.
+make -j"$(nproc)" qemu-system-aarch64 qemu-system-arm qemu-system-x86_64 qemu-system-i386
 
 # Android only executes files from nativeLibraryDir, so ship binaries as lib*.so.
 for t in aarch64 arm x86_64 i386; do
-  cp "$OUT/bin/qemu-system-$t" "$JNI/libqemu-system-$t.so"
+  cp "$WORK/qemu-build/qemu-system-$t" "$JNI/libqemu-system-$t.so"
 done
 echo "Binaries copied to $JNI"
