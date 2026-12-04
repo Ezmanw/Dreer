@@ -76,10 +76,19 @@ meson setup pixman-build pixman --cross-file cross.txt --prefix "$DEPS" --libdir
 ninja -C pixman-build install
 
 # --- QEMU ---
+# Android's libc has no shm_open/shm_unlink (used by the shm memory backend). Stub them
+# so it compiles; the backend then fails at runtime, which Dreer does not use.
+cat > "$WORK/android_shim.h" <<'SHIM'
+#include <errno.h>
+#include <sys/types.h>
+static inline int shm_open(const char *n, int f, mode_t m) { (void)n; (void)f; (void)m; errno = ENOSYS; return -1; }
+static inline int shm_unlink(const char *n) { (void)n; errno = ENOSYS; return -1; }
+SHIM
 curl -fsSL "https://download.qemu.org/qemu-${QEMU_VERSION}.tar.xz" | tar xJ
 mkdir -p qemu-build && cd qemu-build
 "../qemu-${QEMU_VERSION}/configure" \
   --cross-prefix="${PFX}-" \
+  --extra-cflags="-include $WORK/android_shim.h" \
   --target-list="$TARGETS" \
   --disable-tools --disable-docs --disable-guest-agent --disable-werror \
   --disable-gtk --disable-sdl --disable-opengl --disable-slirp \
