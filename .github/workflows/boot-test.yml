@@ -30,7 +30,7 @@ jobs:
             -kernel kernel -initrd ramdisk.img -append "$(cat cmdline.txt)" \
             -drive if=none,id=disk,format=raw,file=disk.img -device virtio-blk-pci,drive=disk,addr=0x3 \
             -netdev user,id=n0 -device virtio-net-pci,netdev=n0 \
-            -serial file:serial.log -display none -monitor none || true
+            -serial file:serial.log -display none -monitor none -no-reboot || true
           echo "=== serial log lines: $(wc -l < serial.log)"
-          grep -n -i "init:\|mount\|avb\|vbmeta\|by-name\|panic\|Kernel panic\|boot_completed\|SELinux\|ueventd\|super" serial.log | cut -c1-220 | head -80
-          echo "=== tail"; tail -40 serial.log | cut -c1-220
+          echo "=== block/pci/gpt lines"; grep -n -i "virtio\|vda\|vdb\|gpt\|pci\|blk\|partition\|by-name\|ueventd\|uevent" serial.log | grep -v "Loading module\|Loaded kernel module" | cut -c1-230 | head -70
+          echo "=== init region"; awk '/init first stage started/{f=1} f' serial.log | cut -c1-230 | head -60
