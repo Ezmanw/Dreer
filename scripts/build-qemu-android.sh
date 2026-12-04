@@ -84,6 +84,8 @@ mkdir -p qemu-build && cd qemu-build
   --disable-tools --disable-docs --disable-guest-agent --disable-werror \
   --disable-gtk --disable-sdl --disable-opengl --disable-slirp \
   --enable-vnc --enable-kvm \
+  --disable-vhost-user --disable-vhost-net --disable-vhost-kernel --disable-vhost-crypto --disable-vhost-vdpa \
+  --disable-libvduse --disable-vduse-blk-export --disable-vhost-user-blk-server \
   --prefix="$OUT"
 make -j"$(nproc)"
 make install
