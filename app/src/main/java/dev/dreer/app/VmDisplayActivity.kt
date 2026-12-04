@@ -7,6 +7,17 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import android.graphics.Bitmap
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.input.pointer.pointerInput
+import dev.dreer.app.display.VncClient
+import java.io.File
+import kotlinx.coroutines.flow.MutableStateFlow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
@@ -14,21 +25,53 @@ import androidx.compose.ui.Modifier
 import dev.dreer.app.data.AppState
 import dev.dreer.app.ui.theme.DreerTheme
 
-/** Stub VM display. Shows a placeholder surface and enters picture-in-picture when the user leaves. */
+/** Shows the guest screen via VNC and enters picture-in-picture when the user leaves. */
 class VmDisplayActivity : ComponentActivity() {
+    private val frames = MutableStateFlow<Bitmap?>(null)
+    private var vnc: VncClient? = null
+
+    override fun onDestroy() {
+        vnc?.stop()
+        super.onDestroy()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val vmId = intent.getStringExtra(EXTRA_VM_ID)
         val vmName = vmId?.let { AppState.vmRepository.getVm(it)?.name } ?: "No VM selected"
+        if (vmId != null) {
+            vnc = VncClient(File(filesDir, "vms/$vmName/display.vnc")) { frames.value = it }.also { it.start() }
+        }
         if (intent.getBooleanExtra(EXTRA_START_IN_PIP, false)) {
             window.decorView.post { enterPip() }
         }
         setContent {
             DreerTheme {
                 Surface(Modifier.fillMaxSize()) {
+                    val frame by frames.collectAsState()
+                    val bmp = frame
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text("Display surface placeholder: $vmName")
+                        if (bmp == null) {
+                            Text("Waiting for $vmName to start...")
+                        } else {
+                            Image(
+                                bitmap = bmp.asImageBitmap(),
+                                contentDescription = vmName,
+                                modifier = Modifier.fillMaxSize().pointerInput(bmp.width, bmp.height) {
+                                    awaitEachGesture {
+                                        val down = awaitFirstDown()
+                                        fun send(p: androidx.compose.ui.geometry.Offset, b: Int) = vnc?.pointer(
+                                            (p.x / size.width * bmp.width).toInt().coerceIn(0, bmp.width - 1),
+                                            (p.y / size.height * bmp.height).toInt().coerceIn(0, bmp.height - 1), b)
+                                        send(down.position, 1)
+                                        do {
+                                            val ev = awaitPointerEvent()
+                                            ev.changes.forEach { it.consume(); send(it.position, if (it.pressed) 1 else 0) }
+                                        } while (ev.changes.any { it.pressed })
+                                    }
+                                },
+                            )
+                        }
                     }
                 }
             }
