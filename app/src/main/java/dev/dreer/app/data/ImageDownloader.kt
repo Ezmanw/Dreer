@@ -120,7 +120,11 @@ class ImageDownloader(private val context: Context, private val catalogUrl: Stri
         runCatching { context.assets.list("images/$version")?.contains("disk.bin") == true }.getOrDefault(false)
 
     /** Unpacks the bundle shipped inside the APK. Returns null on success or an error message. */
-    fun installFromAssets(version: Int, onProgress: (Int) -> Unit): String? = runCatching {
+    fun installFromAssets(version: Int, onProgress: (Int) -> Unit): String? = try { unpackAssets(version, onProgress) } catch (t: Throwable) {
+        t.message ?: "Could not unpack the bundled image"
+    }
+
+    private fun unpackAssets(version: Int, onProgress: (Int) -> Unit): String? = runCatching {
         val dir = File(imagesDir, version.toString()).apply { mkdirs() }
         for (name in listOf("kernel", "ramdisk.img", "cmdline.txt")) {
             context.assets.open("images/$version/$name").use { it.copyTo(File(dir, name).outputStream()) }
