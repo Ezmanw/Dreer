@@ -47,6 +47,8 @@ jobs:
         run: |
           mkdir -p app/src/main/assets/images/17
           gh release download images-android17 -D app/src/main/assets/images/17
+          # Neutral extension: the Android build tools unpack *.gz assets.
+          mv app/src/main/assets/images/17/disk.img.gz app/src/main/assets/images/17/disk.bin
           ls -la app/src/main/assets/images/17
       - name: Unit tests (core)
         run: gradle :core:testDebugUnitTest --stacktrace

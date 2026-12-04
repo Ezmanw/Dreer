@@ -114,9 +114,10 @@ class ImageDownloader(private val context: Context, private val catalogUrl: Stri
         null
     }.getOrElse { it.message ?: "Download failed" }
 
-    /** True when the APK ships an image bundle for [version] under assets/images/<version>/. */
+    /** The disk ships as disk.bin: gzip data under a neutral name, because the build tools unpack *.gz assets.
+     *  True when the APK ships an image bundle for [version] under assets/images/<version>/. */
     fun hasBundledImage(version: Int): Boolean =
-        runCatching { context.assets.list("images/$version")?.contains("disk.img.gz") == true }.getOrDefault(false)
+        runCatching { context.assets.list("images/$version")?.contains("disk.bin") == true }.getOrDefault(false)
 
     /** Unpacks the bundle shipped inside the APK. Returns null on success or an error message. */
     fun installFromAssets(version: Int, onProgress: (Int) -> Unit): String? = runCatching {
@@ -125,9 +126,9 @@ class ImageDownloader(private val context: Context, private val catalogUrl: Stri
             context.assets.open("images/$version/$name").use { it.copyTo(File(dir, name).outputStream()) }
         }
         onProgress(5)
-        val total = context.assets.openFd("images/$version/disk.img.gz").use { it.length }
+        val total = context.assets.openFd("images/$version/disk.bin").use { it.length }
         val out = File(dir, "disk.img.part")
-        val counting = object : java.io.FilterInputStream(context.assets.open("images/$version/disk.img.gz", android.content.res.AssetManager.ACCESS_STREAMING)) {
+        val counting = object : java.io.FilterInputStream(context.assets.open("images/$version/disk.bin", android.content.res.AssetManager.ACCESS_STREAMING)) {
             var read = 0L
             override fun read(b: ByteArray, off: Int, len: Int): Int =
                 super.read(b, off, len).also { if (it > 0) { read += it; onProgress(5 + (read * 94 / total).toInt()) } }

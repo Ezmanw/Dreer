@@ -8,7 +8,7 @@ android {
     // QEMU ships as lib*.so and must be extracted to nativeLibraryDir to be executable.
     packaging { jniLibs { useLegacyPackaging = true } }
     // The bundled disk image is already gzip-compressed; storing it avoids a slow, pointless re-deflate.
-    androidResources { noCompress += listOf("gz") }
+    androidResources { noCompress += listOf("bin") }
     namespace = "dev.dreer.app"
     compileSdk = 36
 
