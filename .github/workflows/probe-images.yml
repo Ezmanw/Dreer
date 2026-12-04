@@ -4,19 +4,21 @@ jobs:
   probe:
     runs-on: ubuntu-24.04
     steps:
-      - name: Download and list image zip
+      - name: Fetch and unpack
         run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq android-tools-mkbootimg lz4 cpio file gdisk >/dev/null
           BID=17087704
           PAGE="https://ci.android.com/builds/submitted/$BID/aosp_cf_arm64_only_phone-userdebug/latest/aosp_cf_arm64_only_phone-img-$BID.zip"
-          curl -sSL --max-time 60 -o page.html "$PAGE"
-          URL=$(python3 - <<'PY'
-          import re,json
-          s=open("page.html").read()
-          m=re.search(r'"artifactUrl":"([^"]+)"',s)
-          print(json.loads('"'+m.group(1)+'"'))
-          PY
-          )
-          echo "url host/path: $(echo "$URL" | cut -d'?' -f1)"
-          curl -sSL --max-time 1200 -o img.zip "$URL" -w 'downloaded %{size_download} bytes http %{http_code}\n'
-          file img.zip
-          unzip -l img.zip
+          curl -sSL -o page.html "$PAGE"
+          URL=$(python3 -c 'import re,json;print(json.loads("\""+re.search(r"\"artifactUrl\":\"([^\"]+)\"",open("page.html").read()).group(1)+"\""))')
+          curl -sSL -o img.zip "$URL"
+          mkdir img && cd img && unzip -q ../img.zip && cat android-info.txt fastboot-info.txt
+          for f in boot init_boot vendor_boot; do
+            echo "===== $f"; unpack_bootimg --boot_img $f.img --out out_$f --format=mkbootimg | cut -c1-600
+            ls -la out_$f
+          done
+          file out_boot/kernel
+          echo "== init_boot ramdisk"; (cd out_init_boot && file ramdisk; mkdir r && cd r && (lz4 -dc ../ramdisk 2>/dev/null || zcat ../ramdisk) | cpio -t 2>/dev/null | head -30)
+          echo "== vendor ramdisk fragments"; ls -la out_vendor_boot
+          echo "== fstab in vendor ramdisk"; (cd out_vendor_boot && for r in vendor_ramdisk*; do echo "-- $r"; file $r; (lz4 -dc $r 2>/dev/null || zcat $r 2>/dev/null) | cpio -it 2>/dev/null | grep -i "fstab\|init.*rc\|first_stage" | head; done)
+          echo "== super.img"; file super.img; ls -la super.img
