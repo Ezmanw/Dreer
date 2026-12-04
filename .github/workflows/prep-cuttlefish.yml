@@ -31,6 +31,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          if gh release view "${{ inputs.tag }}" >/dev/null 2>&1; then
+            gh release upload "${{ inputs.tag }}" bundle/* --clobber
+            exit 0
+          fi
           gh release create "${{ inputs.tag }}" bundle/* \
             --title "Android 17 guest image (Cuttlefish ARM64, build ${{ inputs.build_id }})" \
             --notes "Unmodified build of Google's open-source Cuttlefish aosp_cf_arm64_only_phone-userdebug image (ci.android.com build ${{ inputs.build_id }}), repackaged by scripts/prep-cuttlefish.sh into kernel, ramdisk, cmdline and a partitioned disk for QEMU. Source for the Android platform and kernel: https://source.android.com and https://android.googlesource.com. Layout notes: docs/IMAGES.md."
