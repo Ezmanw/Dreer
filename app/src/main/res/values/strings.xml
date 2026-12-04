@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Dreer</string>
+    <string name="tab_vms">VMs</string>
+    <string name="tab_market">Market</string>
+    <string name="tab_settings">Settings</string>
+    <string name="new_group">New group</string>
+    <string name="rename_group">Rename group</string>
+    <string name="create_vm">Create VM</string>
+    <string name="vm_display">VM display</string>
+    <string name="widget_description">Open a Dreer VM from your home screen</string>
+    <string name="widget_status">Tap to open</string>
+</resources>
