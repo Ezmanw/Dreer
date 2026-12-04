@@ -41,9 +41,18 @@ class VmController(context: Context, private val repo: VmRepository) {
         }.getOrElse { it.message ?: "Failed to start" }
     }
 
+    /**
+     * Stops the VM. A VM that has finished starting is first saved to a snapshot (this can take
+     * a few seconds), so the next Start resumes instead of booting from scratch.
+     */
     fun stop(vm: Vm) {
-        handles.remove(vm.id)?.stop()
-        repo.getVm(vm.id)?.let { repo.upsertVm(it.copy(running = false, booting = false)) }
+        val handle = handles.remove(vm.id)
+        val canSave = repo.getVm(vm.id)?.booting == false
+        Thread {
+            if (canSave) backend.saveSnapshot(vm.name)
+            handle?.stop()
+            repo.getVm(vm.id)?.let { repo.upsertVm(it.copy(running = false, booting = false)) }
+        }.start()
     }
 
     /** Called when the guest's screen first appears. */
@@ -54,7 +63,7 @@ class VmController(context: Context, private val repo: VmRepository) {
     /** Human-readable acceleration mode, shown while booting so slow starts are explained. */
     fun accelLabel(): String =
         if (AppState.settings.value.cpuAcceleration && kvmAvailable) "Hardware accelerated (KVM)"
-        else "Software emulation (no hardware acceleration), first boot can take several minutes"
+        else "Software emulation (no hardware acceleration), first boot can take several minutes. Later starts resume from a saved snapshot."
 
 
     private fun toConfig(vm: Vm): VmConfig {

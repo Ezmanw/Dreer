@@ -18,6 +18,10 @@ data class VmPaths(val root: File, val imageDir: File = root) {
     val displaySocket = File(root, "display.vnc")
     val sensorSocket = File(root, "sensors.sock")
     val qmpSocket = File(root, "qmp.sock")
+    /** A saved running state: guest RAM and devices plus a matching copy of the disk. */
+    val snapshotState = File(root, "snapshot.state")
+    val snapshotDisk = File(root, "snapshot.disk")
+    val hasSnapshot get() = snapshotState.exists() && snapshotDisk.exists()
 }
 
 /**
@@ -45,6 +49,7 @@ object QemuCommandBuilder {
             // androidboot.boot_devices value baked into cmdline.txt.
             args += listOf("-kernel", paths.kernel.path, "-initrd", paths.ramdisk.path)
             args += listOf("-append", paths.cmdlineFile.readText().trim())
+            if (paths.hasSnapshot) args += listOf("-incoming", "file:${paths.snapshotState.path}")
             args += listOf("-drive", "if=none,id=disk,format=raw,file=${paths.vmDisk.path}")
             args += listOf("-device", "virtio-blk-pci,drive=disk,addr=0x3")
         } else {
