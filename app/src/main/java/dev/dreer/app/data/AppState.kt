@@ -14,6 +14,7 @@ object AppState {
 
     /** Set by DreerApplication once a Context exists. */
     lateinit var controller: VmController
+    lateinit var downloader: ImageDownloader
 
     private val _installed = MutableStateFlow<Set<Int>>(emptySet())
     val installed: StateFlow<Set<Int>> = _installed.asStateFlow()

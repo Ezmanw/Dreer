@@ -1,0 +1,6 @@
+{
+  "_comment": "Image sources. Fill in url and sha256 for each release you host. Entries without a url show as unavailable in the Market.",
+  "images": [
+    { "version": 14, "url": "", "sha256": "", "sizeMb": 0 }
+  ]
+}

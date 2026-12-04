@@ -27,6 +27,7 @@ import dev.dreer.app.data.AppState
 @Composable
 fun MarketScreen() {
     val installed by AppState.installed.collectAsStateWithLifecycle()
+    val ctx = androidx.compose.ui.platform.LocalContext.current
 
     LazyColumn(
         modifier = Modifier.fillMaxWidth(),
@@ -52,11 +53,22 @@ fun MarketScreen() {
                     },
                     trailingContent = {
                         if (isInstalled) {
-                            OutlinedButton(onClick = { AppState.setInstalled(release.version, false) }) {
+                            OutlinedButton(onClick = { AppState.downloader.delete(release.version); AppState.setInstalled(release.version, false) }) {
                                 Text("Installed")
                             }
                         } else {
-                            FilledTonalButton(onClick = { AppState.setInstalled(release.version, true) }) {
+                            FilledTonalButton(onClick = {
+                                Thread {
+                                    val src = runCatching { AppState.downloader.fetchCatalog() }.getOrNull()
+                                        ?.firstOrNull { it.version == release.version }
+                                    val err = if (src == null) "No image source for Android ${release.version} yet"
+                                    else AppState.downloader.download(src) {}
+                                    if (err == null) AppState.setInstalled(release.version, true)
+                                    else android.os.Handler(android.os.Looper.getMainLooper()).post {
+                                        android.widget.Toast.makeText(ctx, err, android.widget.Toast.LENGTH_LONG).show()
+                                    }
+                                }.start()
+                            }) {
                                 Text("Download")
                             }
                         }
