@@ -1,6 +1,6 @@
 {
-  "_comment": "One entry per Android version you host. url is system.img; kernelUrl and ramdiskUrl are required. sha256 (of system.img) is optional but recommended. Entries without a url are ignored.",
+  "_comment": "One entry per Android version you host. Either url+kernelUrl+ramdiskUrl (three plain files) or bundleUrl (a folder URL holding kernel, ramdisk.img, cmdline.txt, disk.img.gz as made by scripts/prep-cuttlefish.sh). Entries without any URL are ignored.",
   "images": [
-    { "version": 14, "url": "", "sha256": "", "kernelUrl": "", "ramdiskUrl": "" }
+    { "version": 17, "bundleUrl": "" }
   ]
 }

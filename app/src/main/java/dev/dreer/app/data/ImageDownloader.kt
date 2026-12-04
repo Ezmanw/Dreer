@@ -13,6 +13,8 @@ data class ImageSource(
     val sha256: String,
     val kernelUrl: String = "",
     val ramdiskUrl: String = "",
+    /** Bundle kind: base URL holding kernel, ramdisk.img, cmdline.txt and disk.img.gz. */
+    val bundleUrl: String = "",
 )
 
 /**
@@ -27,16 +29,18 @@ class ImageDownloader(context: Context, private val catalogUrl: String = DEFAULT
         val text = open(catalogUrl).inputStream.bufferedReader().use { it.readText() }
         val arr = JSONObject(text).getJSONArray("images")
         return (0 until arr.length()).map { arr.getJSONObject(it) }
-            .map { ImageSource(it.getInt("version"), it.optString("url"), it.optString("sha256"), it.optString("kernelUrl"), it.optString("ramdiskUrl")) }
-            .filter { it.url.isNotBlank() }
+            .map { ImageSource(it.getInt("version"), it.optString("url"), it.optString("sha256"), it.optString("kernelUrl"), it.optString("ramdiskUrl"), it.optString("bundleUrl")) }
+            .filter { it.url.isNotBlank() || it.bundleUrl.isNotBlank() }
     }
 
     fun isInstalled(version: Int) =
-        listOf("system.img", "kernel", "ramdisk.img").all { File(imagesDir, "$version/$it").exists() }
+        listOf("system.img", "kernel", "ramdisk.img").all { File(imagesDir, "$version/$it").exists() } ||
+            listOf("disk.img", "kernel", "ramdisk.img", "cmdline.txt").all { File(imagesDir, "$version/$it").exists() }
 
     /** Downloads system.img, kernel and ramdisk.img. Returns null on success or an error message. */
     fun download(src: ImageSource, onProgress: (Int) -> Unit): String? {
         val dir = File(imagesDir, src.version.toString()).apply { mkdirs() }
+        if (src.bundleUrl.isNotBlank()) return downloadBundle(src.bundleUrl.trimEnd('/'), dir, onProgress)
         val files = listOf(
             Triple("system.img", src.url, src.sha256),
             Triple("kernel", src.kernelUrl, ""),
@@ -50,6 +54,38 @@ class ImageDownloader(context: Context, private val catalogUrl: String = DEFAULT
             if (err != null) return err
         }
         return null
+    }
+
+    private fun downloadBundle(base: String, dir: File, onProgress: (Int) -> Unit): String? {
+        val small = listOf("kernel", "ramdisk.img", "cmdline.txt")
+        small.forEachIndexed { i, name ->
+            fetch("$base/$name", File(dir, name), "") { p -> onProgress((i * 100 + p) / 20) }?.let { return it }
+        }
+        val gz = File(dir, "disk.img.gz")
+        fetch("$base/disk.img.gz", gz, "") { p -> onProgress(15 + p * 80 / 100) }?.let { return it }
+        return runCatching {
+            // Expand while skipping zero blocks so the 12 GB disk only uses what it needs.
+            val out = File(dir, "disk.img.part")
+            java.util.zip.GZIPInputStream(gz.inputStream().buffered(1 shl 20)).use { input ->
+                java.io.RandomAccessFile(out, "rw").use { raf ->
+                    val buf = ByteArray(1 shl 20); val zero = ByteArray(buf.size)
+                    var pos = 0L
+                    while (true) {
+                        var n = 0
+                        while (n < buf.size) { val r = input.read(buf, n, buf.size - n); if (r < 0) break; n += r }
+                        if (n == 0) break
+                        if (!java.util.Arrays.equals(buf, 0, n, zero, 0, n)) { raf.seek(pos); raf.write(buf, 0, n) }
+                        pos += n
+                        if (n < buf.size) break
+                    }
+                    raf.setLength(pos)
+                }
+            }
+            gz.delete()
+            out.renameTo(File(dir, "disk.img"))
+            onProgress(100)
+            null
+        }.getOrElse { it.message ?: "Could not unpack disk image" }
     }
 
     private fun fetch(url: String, dest: File, sha256: String, onProgress: (Int) -> Unit): String? = runCatching {

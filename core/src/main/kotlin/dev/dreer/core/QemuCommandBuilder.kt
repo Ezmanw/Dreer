@@ -9,6 +9,12 @@ data class VmPaths(val root: File, val imageDir: File = root) {
     val kernel = File(imageDir, "kernel")
     val ramdisk = File(imageDir, "ramdisk.img")
     val userdata = File(root, "userdata.img")
+    /** Present in Cuttlefish-style bundles: one partitioned disk plus a prebuilt kernel command line. */
+    val cmdlineFile = File(imageDir, "cmdline.txt")
+    val bundleDisk = File(imageDir, "disk.img")
+    val vmDisk = File(root, "disk.img")
+    val serialLog = File(root, "serial.log")
+    val isBundle get() = cmdlineFile.exists()
     val displaySocket = File(root, "display.vnc")
     val sensorSocket = File(root, "sensors.sock")
     val qmpSocket = File(root, "qmp.sock")
@@ -34,12 +40,22 @@ object QemuCommandBuilder {
         args += machineArgs(config, accel)
         args += listOf("-smp", config.cpuCores.toString(), "-m", config.ramMb.toString())
 
-        args += listOf("-kernel", paths.kernel.path, "-initrd", paths.ramdisk.path)
-        args += listOf("-append", kernelCmdline(config))
-        args += listOf("-drive", "if=none,id=system,format=raw,file=${paths.systemImage.path},readonly=on")
-        args += listOf("-drive", "if=none,id=userdata,format=raw,file=${paths.userdata.path}")
-        args += listOf("-device", "virtio-blk-pci,drive=system", "-device", "virtio-blk-pci,drive=userdata")
+        if (paths.isBundle) {
+            // Cuttlefish layout: everything lives on one GPT disk at PCI slot 3, matching the
+            // androidboot.boot_devices value baked into cmdline.txt.
+            args += listOf("-kernel", paths.kernel.path, "-initrd", paths.ramdisk.path)
+            args += listOf("-append", paths.cmdlineFile.readText().trim())
+            args += listOf("-drive", "if=none,id=disk,format=raw,file=${paths.vmDisk.path}")
+            args += listOf("-device", "virtio-blk-pci,drive=disk,addr=0x3")
+        } else {
+            args += listOf("-kernel", paths.kernel.path, "-initrd", paths.ramdisk.path)
+            args += listOf("-append", kernelCmdline(config))
+            args += listOf("-drive", "if=none,id=system,format=raw,file=${paths.systemImage.path},readonly=on")
+            args += listOf("-drive", "if=none,id=userdata,format=raw,file=${paths.userdata.path}")
+            args += listOf("-device", "virtio-blk-pci,drive=system", "-device", "virtio-blk-pci,drive=userdata")
+        }
         args += listOf("-netdev", "user,id=net0", "-device", "virtio-net-pci,netdev=net0")
+        args += listOf("-serial", "file:${paths.serialLog.path}")
 
         args += gpuArgs(config.gpuMode)
         args += listOf("-device", "virtio-keyboard-pci", "-device", "virtio-tablet-pci")
