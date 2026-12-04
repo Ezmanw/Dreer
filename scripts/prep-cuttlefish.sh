@@ -29,7 +29,7 @@ cat out_vendor_boot/vendor_ramdisk00 out_init_boot/ramdisk > "$OUT/ramdisk.img"
 # params, plus what a bootloader would pass for an unlocked A/B device.
 VCMD=$(python3 ../unpack_bootimg.py --boot_img vendor_boot.img --out /tmp/vb --format=mkbootimg | sed -E "s/.*--vendor_cmdline '([^']*)'.*/\1/" | sed 's/ bootconfig//')
 BC=$(grep -v '^kernel\.' out_vendor_boot/bootconfig | tr '\n' ' ')
-echo "$VCMD $BC console=ttyAMA0 androidboot.slot_suffix=_a androidboot.force_normal_boot=1 androidboot.verifiedbootstate=orange androidboot.vbmeta.device_state=unlocked androidboot.selinux=permissive androidboot.boot_devices=pci0000:00/0000:00:03.0 androidboot.serialno=DREER0001" > "$OUT/cmdline.txt"
+echo "$VCMD $BC console=ttyAMA0 androidboot.slot_suffix=_a androidboot.force_normal_boot=1 androidboot.fstab_suffix=cf.ext4.cts androidboot.verifiedbootstate=orange androidboot.vbmeta.device_state=unlocked androidboot.selinux=permissive androidboot.boot_devices=pci0000:00/0000:00:03.0 androidboot.serialno=DREER0001" > "$OUT/cmdline.txt"
 
 # Disk. super.img is an Android sparse image; the disk needs it raw.
 simg2img super.img super.raw
