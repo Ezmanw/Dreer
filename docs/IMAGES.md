@@ -1,6 +1,6 @@
 # Guest images
 
-Findings from inspecting Google's Cuttlefish ARM64 build (`aosp_cf_arm64_only_phone-userdebug`, build 17087704 on `aosp-android-latest-release`, which reports Android 17.0.0). Read-only: nothing here has booted yet.
+Status: Android 17 is wired into the app via a prepared bundle (release `images-android17`); a first boot has not been confirmed. Findings from inspecting Google's Cuttlefish ARM64 build (`aosp_cf_arm64_only_phone-userdebug`, build 17087704 on `aosp-android-latest-release`, which reports Android 17.0.0). Read-only: nothing here has booted yet.
 
 ## Getting the zip without a browser
 

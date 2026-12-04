@@ -9,7 +9,7 @@ Status: early. The app builds in CI and `:core`'s unit tests pass. QEMU for Andr
 1. **App:** open the project in Android Studio, or see the "Build app" workflow, which also uploads a debug APK.
 2. **QEMU:** run the "Build QEMU for Android" workflow (Actions tab) or `ANDROID_NDK_HOME=... scripts/build-qemu-android.sh`. It uploads `libqemu-system-*.so` as a build artifact.
 3. **Bundle the engine:** copy those files into `app/src/main/jniLibs/arm64-v8a/` before building the APK.
-4. **Images:** host system images and list them in `catalog/images.json` (URL and SHA-256 per Android version) so the Market can download them.
+4. **Images:** `catalog/images.json` lists what the Market can download. Android 17 is a prepared Cuttlefish bundle on this repo's releases (`scripts/prep-cuttlefish.sh`, layout notes in `docs/IMAGES.md`). Other versions have no image yet.
 
 ## Vision
 

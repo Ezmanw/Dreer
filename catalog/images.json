@@ -1,6 +1,9 @@
 {
   "_comment": "One entry per Android version you host. Either url+kernelUrl+ramdiskUrl (three plain files) or bundleUrl (a folder URL holding kernel, ramdisk.img, cmdline.txt, disk.img.gz as made by scripts/prep-cuttlefish.sh). Entries without any URL are ignored.",
   "images": [
-    { "version": 17, "bundleUrl": "" }
+    {
+      "version": 17,
+      "bundleUrl": "https://github.com/Ezmanw/Dreer/releases/download/images-android17"
+    }
   ]
 }
