@@ -17,6 +17,7 @@ class VmController(context: Context, private val repo: VmRepository) {
     private val backend = QemuBackend(
         nativeLibDir = File(context.applicationInfo.nativeLibraryDir),
         vmsDir = File(context.filesDir, "vms"),
+        imagesDir = File(context.filesDir, "images"),
         accel = {
             if (AppState.settings.value.cpuAcceleration && kvmAvailable) AccelMode.KVM else AccelMode.TCG
         },
@@ -27,6 +28,9 @@ class VmController(context: Context, private val repo: VmRepository) {
     fun start(vm: Vm): String? {
         if (!backend.isAvailable()) {
             return "No VM engine bundled yet. QEMU binaries are not part of this build."
+        }
+        if (!AppState.downloader.isInstalled(vm.androidApiLevel)) {
+            return "Android ${vm.androidApiLevel} isn't downloaded yet. Get it from the Market tab first."
         }
         val config = runCatching { toConfig(vm) }.getOrElse { return it.message }
         if (!backend.supports(config)) return "No engine for ${config.arch} in this build."

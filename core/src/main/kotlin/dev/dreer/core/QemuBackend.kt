@@ -11,6 +11,7 @@ import java.util.concurrent.ConcurrentHashMap
 class QemuBackend(
     private val nativeLibDir: File? = null,
     private val vmsDir: File? = null,
+    private val imagesDir: File? = null,
     private val accel: () -> AccelMode = { AccelMode.TCG },
 ) : HypervisorBackend {
     override val id: String = "qemu"
@@ -27,7 +28,14 @@ class QemuBackend(
     override fun start(config: VmConfig): VmHandle {
         val bin = checkNotNull(binary(config.arch)) { "No QEMU binary bundled for ${config.arch}" }
         val root = File(checkNotNull(vmsDir) { "vmsDir not set" }, config.name).apply { mkdirs() }
-        val paths = VmPaths(root)
+        val imageDir = File(checkNotNull(imagesDir) { "imagesDir not set" }, config.apiLevel.toString())
+        val paths = VmPaths(root, imageDir)
+        val missing = listOf(paths.systemImage, paths.kernel, paths.ramdisk).filter { !it.exists() }
+        check(missing.isEmpty()) { "Missing image files: ${missing.joinToString { it.name }}" }
+        if (!paths.userdata.exists()) {
+            // Sparse raw disk: takes no real space until the guest writes to it.
+            java.io.RandomAccessFile(paths.userdata, "rw").use { it.setLength(config.diskGb * 1024L * 1024L * 1024L) }
+        }
         val cmd = listOf(bin.path) + QemuCommandBuilder.build(config, accel(), paths)
         val process = ProcessBuilder(cmd)
             .directory(root)

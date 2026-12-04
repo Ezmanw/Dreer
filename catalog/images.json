@@ -1,6 +1,6 @@
 {
-  "_comment": "Image sources. Fill in url and sha256 for each release you host. Entries without a url show as unavailable in the Market.",
+  "_comment": "One entry per Android version you host. url is system.img; kernelUrl and ramdiskUrl are required. sha256 (of system.img) is optional but recommended. Entries without a url are ignored.",
   "images": [
-    { "version": 14, "url": "", "sha256": "", "sizeMb": 0 }
+    { "version": 14, "url": "", "sha256": "", "kernelUrl": "", "ramdiskUrl": "" }
   ]
 }

@@ -3,11 +3,12 @@ package dev.dreer.core
 import java.io.File
 
 /** Where a VM keeps its files. One directory per VM id. */
-data class VmPaths(val root: File) {
-    val systemImage = File(root, "system.img")
-    val userdata = File(root, "userdata.qcow2")
-    val kernel = File(root, "kernel")
-    val ramdisk = File(root, "ramdisk.img")
+data class VmPaths(val root: File, val imageDir: File = root) {
+    /** Read-only guest files come from the downloaded image set; writable state lives in [root]. */
+    val systemImage = File(imageDir, "system.img")
+    val kernel = File(imageDir, "kernel")
+    val ramdisk = File(imageDir, "ramdisk.img")
+    val userdata = File(root, "userdata.img")
     val displaySocket = File(root, "display.vnc")
     val sensorSocket = File(root, "sensors.sock")
     val qmpSocket = File(root, "qmp.sock")
@@ -36,7 +37,7 @@ object QemuCommandBuilder {
         args += listOf("-kernel", paths.kernel.path, "-initrd", paths.ramdisk.path)
         args += listOf("-append", kernelCmdline(config))
         args += listOf("-drive", "if=none,id=system,format=raw,file=${paths.systemImage.path},readonly=on")
-        args += listOf("-drive", "if=none,id=userdata,format=qcow2,file=${paths.userdata.path}")
+        args += listOf("-drive", "if=none,id=userdata,format=raw,file=${paths.userdata.path}")
         args += listOf("-device", "virtio-blk-pci,drive=system", "-device", "virtio-blk-pci,drive=userdata")
         args += listOf("-netdev", "user,id=net0", "-device", "virtio-net-pci,netdev=net0")
 
