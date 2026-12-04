@@ -10,6 +10,7 @@ class DreerApplication : Application() {
         super.onCreate()
         AppState.downloader = ImageDownloader(this)
         AppState.refreshInstalled()
+        AppState.installBundled()
         AppState.refreshCatalog()
         AppState.controller = VmController(this, AppState.vmRepository)
     }

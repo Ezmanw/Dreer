@@ -22,7 +22,7 @@ data class ImageSource(
  * filesDir/images/<version>/system.img. Blocking: call from a background thread.
  * UNTESTED: no image host exists yet.
  */
-class ImageDownloader(context: Context, private val catalogUrl: String = DEFAULT_CATALOG_URL) {
+class ImageDownloader(private val context: Context, private val catalogUrl: String = DEFAULT_CATALOG_URL) {
     private val imagesDir = File(context.filesDir, "images")
 
     fun fetchCatalog(): List<ImageSource> {
@@ -113,6 +113,44 @@ class ImageDownloader(context: Context, private val catalogUrl: String = DEFAULT
         tmp.renameTo(dest)
         null
     }.getOrElse { it.message ?: "Download failed" }
+
+    /** True when the APK ships an image bundle for [version] under assets/images/<version>/. */
+    fun hasBundledImage(version: Int): Boolean =
+        runCatching { context.assets.list("images/$version")?.contains("disk.img.gz") == true }.getOrDefault(false)
+
+    /** Unpacks the bundle shipped inside the APK. Returns null on success or an error message. */
+    fun installFromAssets(version: Int, onProgress: (Int) -> Unit): String? = runCatching {
+        val dir = File(imagesDir, version.toString()).apply { mkdirs() }
+        for (name in listOf("kernel", "ramdisk.img", "cmdline.txt")) {
+            context.assets.open("images/$version/$name").use { it.copyTo(File(dir, name).outputStream()) }
+        }
+        onProgress(5)
+        val total = context.assets.openFd("images/$version/disk.img.gz").use { it.length }
+        val out = File(dir, "disk.img.part")
+        val counting = object : java.io.FilterInputStream(context.assets.open("images/$version/disk.img.gz", android.content.res.AssetManager.ACCESS_STREAMING)) {
+            var read = 0L
+            override fun read(b: ByteArray, off: Int, len: Int): Int =
+                super.read(b, off, len).also { if (it > 0) { read += it; onProgress(5 + (read * 94 / total).toInt()) } }
+        }
+        java.util.zip.GZIPInputStream(counting.buffered(1 shl 20)).use { input ->
+            java.io.RandomAccessFile(out, "rw").use { raf ->
+                val buf = ByteArray(1 shl 20); val zero = ByteArray(buf.size)
+                var pos = 0L
+                while (true) {
+                    var n = 0
+                    while (n < buf.size) { val r = input.read(buf, n, buf.size - n); if (r < 0) break; n += r }
+                    if (n == 0) break
+                    if (!java.util.Arrays.equals(buf, 0, n, zero, 0, n)) { raf.seek(pos); raf.write(buf, 0, n) }
+                    pos += n
+                    if (n < buf.size) break
+                }
+                raf.setLength(pos)
+            }
+        }
+        out.renameTo(File(dir, "disk.img"))
+        onProgress(100)
+        null
+    }.getOrElse { it.message ?: "Could not unpack the bundled image" }
 
     fun delete(version: Int) {
         File(imagesDir, version.toString()).deleteRecursively()

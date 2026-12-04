@@ -44,6 +44,25 @@ object AppState {
         _installed.value = (1..17).filter { downloader.isInstalled(it) }.toSet()
     }
 
+    /** Unpacks images shipped inside the APK on first launch, so no download is needed. */
+    fun installBundled() {
+        for (version in 1..17) {
+            if (downloader.isInstalled(version) || !downloader.hasBundledImage(version)) continue
+            _downloads.update { it + (version to DownloadState.Progress(0)) }
+            pool.execute {
+                val err = downloader.installFromAssets(version) { p ->
+                    _downloads.update { it + (version to DownloadState.Progress(p)) }
+                }
+                if (err == null) {
+                    _downloads.update { it - version }
+                    setInstalled(version, true)
+                } else {
+                    _downloads.update { it + (version to DownloadState.Failed(err)) }
+                }
+            }
+        }
+    }
+
     fun refreshCatalog() {
         _catalogError.value = null
         pool.execute {

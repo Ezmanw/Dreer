@@ -6,6 +6,10 @@ on:
         description: Bundle the latest QEMU build into the APK
         type: boolean
         default: true
+      with_images:
+        description: Bundle the Android 17 image (about 1.4 GB) into the APK
+        type: boolean
+        default: true
   push:
     branches: [main]
     paths: ["app/**", "core/**", "gradle/**", "*.kts", ".github/workflows/android-app.yml"]
@@ -36,6 +40,14 @@ jobs:
           # Guests are ARM; keep the APK smaller by leaving the x86 emulators out.
           rm -f app/src/main/jniLibs/arm64-v8a/libqemu-system-x86_64.so app/src/main/jniLibs/arm64-v8a/libqemu-system-i386.so
           ls -la app/src/main/jniLibs/arm64-v8a
+      - name: Bundle Android 17 image
+        if: github.event_name == 'workflow_dispatch' && inputs.with_images
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p app/src/main/assets/images/17
+          gh release download images-android17 -D app/src/main/assets/images/17
+          ls -la app/src/main/assets/images/17
       - name: Unit tests (core)
         run: gradle :core:testDebugUnitTest --stacktrace
       - name: Assemble debug APK
