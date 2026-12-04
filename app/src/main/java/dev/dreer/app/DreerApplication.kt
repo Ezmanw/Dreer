@@ -9,6 +9,8 @@ class DreerApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         AppState.downloader = ImageDownloader(this)
+        AppState.refreshInstalled()
+        AppState.refreshCatalog()
         AppState.controller = VmController(this, AppState.vmRepository)
     }
 }
