@@ -2,14 +2,14 @@
 
 Dreer is a universal Android VM manager. It runs Android 1 through 17 guests on an Android phone, so one device can host old and new Android versions side by side.
 
-Status: early, not yet bootable. The app (Material 3: VMs, Market, Settings), the QEMU command builder and process backend, a VNC display viewer and the Market downloader are written. Nothing has been compiled or run on a device, and no QEMU binaries are bundled yet, so Start reports that no engine is available.
+Status: early. The app builds in CI and `:core`'s unit tests pass. QEMU for Android also builds in CI (aarch64, arm, x86_64 and i386 system emulators, no GPU backends yet). Nothing has been run on a device, so no guest has booted. The binaries are about 115 MB and are not committed, so a normal build has no engine yet and Start reports that. Material 3 Expressive is not enabled: the app uses the standard Material 3 theme until material3 is pinned to a 1.5.0 alpha that exposes the Expressive API.
 
 ## Building
 
-1. Open the project in Android Studio (it generates the Gradle wrapper jar).
-2. Build QEMU for Android: run the "Build QEMU for Android" workflow under the Actions tab, or run `ANDROID_NDK_HOME=... scripts/build-qemu-android.sh` locally. The workflow's first run failed on compiler naming; the script has since been changed and is unverified.
-3. Copy the resulting `libqemu-system-*.so` files into `app/src/main/jniLibs/arm64-v8a/`.
-4. Host system images and list them in `catalog/images.json` (URL and SHA-256 per Android version) so the Market can download them.
+1. **App:** open the project in Android Studio, or see the "Build app" workflow, which also uploads a debug APK.
+2. **QEMU:** run the "Build QEMU for Android" workflow (Actions tab) or `ANDROID_NDK_HOME=... scripts/build-qemu-android.sh`. It uploads `libqemu-system-*.so` as a build artifact.
+3. **Bundle the engine:** copy those files into `app/src/main/jniLibs/arm64-v8a/` before building the APK.
+4. **Images:** host system images and list them in `catalog/images.json` (URL and SHA-256 per Android version) so the Market can download them.
 
 ## Vision
 
@@ -37,6 +37,7 @@ Status: early, not yet bootable. The app (Material 3: VMs, Market, Settings), th
 
 ## Roadmap
 
+0. Done: app UI, QEMU command builder and process backend, VNC viewer, Market downloader, QEMU CI build.
 1. Core interfaces and stubs (`:core`). Done in this scaffold.
 2. Image catalog and per-version defaults, settled once the Android version numbering is decided.
 3. QEMU TCG launch for Android 1 through 4 on ARM64 hosts.
