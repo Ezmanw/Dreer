@@ -6,7 +6,9 @@ jobs:
     steps:
       - name: Fetch and unpack
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq android-tools-mkbootimg lz4 cpio file gdisk >/dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq lz4 cpio file gdisk >/dev/null
+          curl -sSL 'https://android.googlesource.com/platform/system/tools/mkbootimg/+/refs/heads/main/unpack_bootimg.py?format=TEXT' | base64 -d > $HOME/unpack_bootimg.py
+          head -3 $HOME/unpack_bootimg.py
           BID=17087704
           PAGE="https://ci.android.com/builds/submitted/$BID/aosp_cf_arm64_only_phone-userdebug/latest/aosp_cf_arm64_only_phone-img-$BID.zip"
           curl -sSL -o page.html "$PAGE"
@@ -14,7 +16,7 @@ jobs:
           curl -sSL -o img.zip "$URL"
           mkdir img && cd img && unzip -q ../img.zip && cat android-info.txt fastboot-info.txt
           for f in boot init_boot vendor_boot; do
-            echo "===== $f"; unpack_bootimg --boot_img $f.img --out out_$f --format=mkbootimg | cut -c1-600
+            echo "===== $f"; python3 $HOME/unpack_bootimg.py --boot_img $f.img --out out_$f --format=mkbootimg | cut -c1-600
             ls -la out_$f
           done
           file out_boot/kernel
