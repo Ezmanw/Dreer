@@ -3,7 +3,7 @@ on: workflow_dispatch
 jobs:
   boot:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - name: Fetch bundle and boot under QEMU
         run: |
@@ -26,7 +26,7 @@ jobs:
               o.truncate(pos)
           PY
           rm disk.img.gz; du -sh --apparent-size disk.img; du -sh disk.img
-          timeout 2700 qemu-system-aarch64 -M virt,gic-version=3 -cpu max -smp 4 -m 4096 \
+          timeout 2400 qemu-system-aarch64 -M virt,gic-version=3 -cpu max -smp 4 -m 4096 \
             -kernel kernel -initrd ramdisk.img -append "$(cat cmdline.txt)" \
             -drive if=none,id=disk,format=raw,file=disk.img -device virtio-blk-pci,drive=disk,addr=0x3 \
             -device virtio-gpu-pci -netdev user,id=n0 -device virtio-net-pci,netdev=n0 \
