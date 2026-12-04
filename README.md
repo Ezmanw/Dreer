@@ -2,7 +2,14 @@
 
 Dreer is a universal Android VM manager. It runs Android 1 through 17 guests on an Android phone, so one device can host old and new Android versions side by side.
 
-Status: early scaffolding. The `:core` module holds Kotlin interfaces and stubs. There is no native VMM code yet, and nothing has been built or run on a device.
+Status: early, not yet bootable. The app (Material 3: VMs, Market, Settings), the QEMU command builder and process backend, a VNC display viewer and the Market downloader are written. Nothing has been compiled or run on a device, and no QEMU binaries are bundled yet, so Start reports that no engine is available.
+
+## Building
+
+1. Open the project in Android Studio (it generates the Gradle wrapper jar).
+2. Build QEMU for Android: run the "Build QEMU for Android" workflow under the Actions tab, or run `ANDROID_NDK_HOME=... scripts/build-qemu-android.sh` locally. The workflow's first run failed on compiler naming; the script has since been changed and is unverified.
+3. Copy the resulting `libqemu-system-*.so` files into `app/src/main/jniLibs/arm64-v8a/`.
+4. Host system images and list them in `catalog/images.json` (URL and SHA-256 per Android version) so the Market can download them.
 
 ## Vision
 

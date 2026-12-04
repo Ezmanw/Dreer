@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install build deps
-        run: sudo apt-get update && sudo apt-get install -y ninja-build meson pkg-config python3-venv flex bison
+        run: sudo apt-get update && sudo apt-get install -y ninja-build meson pkg-config python3-venv python3-pip flex bison git
       - name: Set up NDK
         uses: nttld/setup-ndk@v1
         id: ndk
