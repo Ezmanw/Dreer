@@ -46,7 +46,7 @@ assert struct.unpack_from("<I", geo, 0)[0] == 0x616c4467, "bad LP geometry"
 f.seek(12288); hdr = f.read(256)
 assert struct.unpack_from("<I", hdr, 0)[0] == 0x414c5030, "bad LP header"
 header_size = struct.unpack_from("<I", hdr, 8)[0]
-poff, pn, psz, eoff, en, esz = struct.unpack_from("<6I", hdr, 0x4c)
+poff, pn, psz, eoff, en, esz = struct.unpack_from("<6I", hdr, 0x50)
 tables = 12288 + header_size
 f.seek(tables + poff); parts = f.read(pn * psz)
 f.seek(tables + eoff); exts = f.read(en * esz)
