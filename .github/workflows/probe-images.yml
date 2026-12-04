@@ -4,12 +4,19 @@ jobs:
   probe:
     runs-on: ubuntu-24.04
     steps:
-      - name: Inspect download page
+      - name: Download and list image zip
         run: |
           BID=17087704
-          URL="https://ci.android.com/builds/submitted/$BID/aosp_cf_arm64_only_phone-userdebug/latest/aosp_cf_arm64_only_phone-img-$BID.zip"
-          curl -sSL --max-time 60 -o page.html "$URL"
-          wc -c page.html
-          grep -o 'https\?://[^"'"'"' )<>]*' page.html | sort -u | head -30
-          echo ---- script-ish lines
-          grep -n -i "redirect\|location\|download\|bid\|artifact" page.html | cut -c1-240 | head -30
+          PAGE="https://ci.android.com/builds/submitted/$BID/aosp_cf_arm64_only_phone-userdebug/latest/aosp_cf_arm64_only_phone-img-$BID.zip"
+          curl -sSL --max-time 60 -o page.html "$PAGE"
+          URL=$(python3 - <<'PY'
+          import re,json
+          s=open("page.html").read()
+          m=re.search(r'"artifactUrl":"([^"]+)"',s)
+          print(json.loads('"'+m.group(1)+'"'))
+          PY
+          )
+          echo "url host/path: $(echo "$URL" | cut -d'?' -f1)"
+          curl -sSL --max-time 1200 -o img.zip "$URL" -w 'downloaded %{size_download} bytes http %{http_code}\n'
+          file img.zip
+          unzip -l img.zip
