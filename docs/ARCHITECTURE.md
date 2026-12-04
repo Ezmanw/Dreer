@@ -41,7 +41,7 @@ The `:app` module is the Android application. It owns UI, persistence of VM defi
 | `GpuMode`, `GpuModeSelector` | GPU path chosen from the guest Android version. |
 | `SensorKind`, `SensorSample`, `SensorBridge` | Host sensor forwarding contract. |
 | `RomBuilder`, `RomBuildRequest`, `RomBuildResult` | ROM import, GApps, root injection. |
-| `ImageCatalog`, `GuestImage` | Lists Android 1 through 17. |
+| `ImageCatalog`, `GuestImage` | Lists Android 2 through 17. |
 
 `:core` has no native code. Every hardware-facing piece is an interface with a stub, so the app can be developed and tested before the VMM exists.
 
@@ -73,7 +73,7 @@ Rules are applied in order. The source is `BackendSelector`.
 | ARM64, API 8 and up | KVM (no AVF) | QEMU | KVM |
 | Everything else | anything | QEMU | TCG |
 
-Why Android 1 to 4 are always TCG: those guests expect ARMv5 or ARMv6 CPUs. A KVM or AVF guest runs on the host core, so it cannot present that CPU. Many current ARM64 cores also lack AArch32 at EL0, so hardware virtualization cannot run these images. TCG is slow but correct.
+Why Android 2 to 4 are always TCG: those guests expect ARMv5 or ARMv6 CPUs. A KVM or AVF guest runs on the host core, so it cannot present that CPU. Many current ARM64 cores also lack AArch32 at EL0, so hardware virtualization cannot run these images. TCG is slow but correct.
 
 ## GPU selection
 
@@ -90,7 +90,7 @@ The table is provisional. See the open questions below.
 
 ## Open questions
 
-1. **Android version numbering.** The spec sets the `VmConfig.apiLevel` range to 1 to 17. Real AOSP API levels differ from Android version numbers after Android 4.2 (for example, Android 5.0 is API 21, and Android 16 is API 36). The current code treats `apiLevel` as the Android version number, and the selector thresholds follow that. Decide whether `apiLevel` should hold the real AOSP API level, and if so, change the range and thresholds together.
+1. **Android version numbering.** The spec sets the `VmConfig.apiLevel` range to 2 to 17. Real AOSP API levels differ from Android version numbers after Android 4.2 (for example, Android 5.0 is API 21, and Android 16 is API 36). The current code treats `apiLevel` as the Android version number, and the selector thresholds follow that. Decide whether `apiLevel` should hold the real AOSP API level, and if so, change the range and thresholds together.
 2. **Android 17 identity.** The catalog lists "Android 17" with no codename. Confirm the release details before adding a codename.
 3. **compileSdk.** `core/build.gradle.kts` sets `compileSdk = 35` as a placeholder. Align it with the root build.
 4. **Version catalog.** `core/build.gradle.kts` uses `libs.plugins.android.library` and `libs.plugins.kotlin.android`. The root `gradle/libs.versions.toml` must define `android-library` and `kotlin-android`, and `settings.gradle.kts` must include `:core`. Those files are owned outside this module.

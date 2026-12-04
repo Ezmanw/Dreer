@@ -391,7 +391,7 @@ private fun VmEditDialog(initial: Vm?, onDismiss: () -> Unit, onSave: (Vm) -> Un
                 Slider(
                     value = release,
                     onValueChange = { release = it },
-                    valueRange = 1f..17f,
+                    valueRange = 2f..17f,
                     steps = 15,
                 )
                 ToggleItem("GApps", null, gapps) { gapps = it }

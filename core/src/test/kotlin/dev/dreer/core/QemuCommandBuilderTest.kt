@@ -15,8 +15,8 @@ class QemuCommandBuilderTest {
         assertTrue(a.any { it.contains("venus=on") })
     }
 
-    @Test fun androidOneIsSoftwareOnly() {
-        val a = QemuCommandBuilder.build(cfg(1, Arch.ARM), AccelMode.KVM, paths)
+    @Test fun oldestSupportedIsSoftwareOnly() {
+        val a = QemuCommandBuilder.build(cfg(2, Arch.ARM), AccelMode.KVM, paths)
         assertFalse("kvm" in a)
         assertTrue("versatilepb" in a)
     }

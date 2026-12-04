@@ -4,7 +4,7 @@ import java.io.File
 
 data class VmGroup(val id: String, val name: String)
 
-/** [androidApiLevel] holds the Android release number, 1..17. */
+/** [androidApiLevel] holds the Android release number, 2..17. */
 data class Vm(
     val id: String,
     val name: String,
@@ -27,7 +27,6 @@ data class AndroidRelease(
 
 /** Placeholder sizes until a real image catalog exists. */
 val AndroidReleases: List<AndroidRelease> = listOf(
-    AndroidRelease(1, 1, null, 512),
     AndroidRelease(2, 5, "Eclair", 512),
     AndroidRelease(3, 11, "Honeycomb", 512),
     AndroidRelease(4, 14, "Ice Cream Sandwich", 512),

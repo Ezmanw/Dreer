@@ -1,7 +1,7 @@
 package dev.dreer.core
 
 /** Lowest guest Android version Dreer accepts. See docs/ARCHITECTURE.md, "Open questions". */
-const val MIN_GUEST_API_LEVEL = 1
+const val MIN_GUEST_API_LEVEL = 2
 
 /** Highest guest Android version Dreer accepts. See docs/ARCHITECTURE.md, "Open questions". */
 const val MAX_GUEST_API_LEVEL = 17

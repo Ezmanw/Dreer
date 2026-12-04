@@ -4,7 +4,7 @@ package dev.dreer.core
 data class GuestImage(val apiLevel: Int, val displayName: String)
 
 /**
- * Lists every guest version Android 1 through 17.
+ * Lists every guest version Android 2 through 17.
  *
  * Names follow the "Android N" pattern. Codenames are left out until the
  * API numbering question in docs/ARCHITECTURE.md is settled.
