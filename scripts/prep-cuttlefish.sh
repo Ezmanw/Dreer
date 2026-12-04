@@ -29,7 +29,7 @@ cat out_vendor_boot/vendor_ramdisk00 out_init_boot/ramdisk > "$OUT/ramdisk.img"
 # params, plus what a bootloader would pass for an unlocked A/B device.
 VCMD=$(python3 ../unpack_bootimg.py --boot_img vendor_boot.img --out /tmp/vb --format=mkbootimg | sed -E "s/.*--vendor_cmdline '([^']*)'.*/\1/" | sed 's/ bootconfig//')
 BC=$(grep -v '^kernel\.' out_vendor_boot/bootconfig | tr '\n' ' ')
-BASE_CMD="$VCMD $BC console=ttyAMA0 androidboot.slot_suffix=_a androidboot.force_normal_boot=1 androidboot.fstab_suffix=cf.ext4.cts androidboot.verifiedbootstate=orange androidboot.vbmeta.device_state=unlocked androidboot.selinux=permissive androidboot.boot_devices=4010000000.pcie androidboot.serialno=DREER0001"
+BASE_CMD="$VCMD $BC console=ttyAMA0 androidboot.slot_suffix=_a androidboot.force_normal_boot=1 androidboot.fstab_suffix=cf.ext4.cts androidboot.verifiedbootstate=orange androidboot.vbmeta.device_state=unlocked androidboot.selinux=permissive androidboot.boot_devices=4010000000.pcie androidboot.serialno=DREER0001 androidboot.hardware.gralloc=minigbm androidboot.hardware.hwcomposer=drm androidboot.hardware.hwcomposer.mode=client androidboot.hardware.hwcomposer.display_finder_mode=drm androidboot.hardware.egl=angle androidboot.hardware.vulkan=pastel androidboot.opengles.version=196609 androidboot.lcd_density=320 androidboot.hardware.guest_hwui_renderer=skiagl androidboot.hardware.angle_feature_overrides_enabled=preferLinearFilterForYUV androidboot.hw_timeout_multiplier=20"
 
 # Disk. super.img is an Android sparse image; the disk needs it raw.
 simg2img super.img super.raw
@@ -74,7 +74,7 @@ for x in sorted(os.listdir("vendor_x/apex")):
     groups[m[2:2 + m[1]].decode()].append(x[:-5])
 for module, names in sorted(groups.items()):
     if len(names) < 2: continue
-    pick = next((n for n in names if "nonsecure" in n), names[0])
+    pick = next((n for n in names if "nonsecure" in n and "trusty" not in n), next((n for n in names if "nonsecure" in n), names[0]))
     print(f"androidboot.vendor.apex.{module}={pick}", end=" ")
 PY
 echo "apex args: $(cat apex_args.txt)"
