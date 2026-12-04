@@ -26,11 +26,11 @@ jobs:
               o.truncate(pos)
           PY
           rm disk.img.gz; du -sh --apparent-size disk.img; du -sh disk.img
-          timeout 900 qemu-system-aarch64 -M virt,gic-version=3 -cpu max -smp 4 -m 4096 \
+          timeout 600 qemu-system-aarch64 -M virt,gic-version=3 -cpu max -smp 4 -m 4096 \
             -kernel kernel -initrd ramdisk.img -append "$(cat cmdline.txt)" \
             -drive if=none,id=disk,format=raw,file=disk.img -device virtio-blk-pci,drive=disk,addr=0x3 \
             -netdev user,id=n0 -device virtio-net-pci,netdev=n0 \
             -serial file:serial.log -display none -monitor none -no-reboot || true
           echo "=== serial log lines: $(wc -l < serial.log)"
-          echo "=== after switch root"; awk '/Switching root/{f=1} f' serial.log | cut -c1-240 | head -150
-          echo "=== last 25"; tail -25 serial.log | cut -c1-240
+          echo "=== problems"; grep -a -i -E "exited|died|failed|could not|couldn't|fatal|abort|panic|killed|restarting|denied.*(execute|exec)" serial.log | grep -a -v "Too many pending" | cut -c1-260 | awk '!seen[substr($0,16,120)]++' | head -120
+          echo "=== last 15"; tail -15 serial.log | cut -c1-240
