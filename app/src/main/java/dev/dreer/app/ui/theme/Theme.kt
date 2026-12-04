@@ -3,7 +3,8 @@ package dev.dreer.app.ui.theme
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -25,7 +26,7 @@ private val DarkColors: ColorScheme = darkColorScheme(
     tertiary = Plum80,
 )
 
-// TODO: switch to MaterialExpressiveTheme once material3 is pinned to a 1.5.0 alpha that exposes it publicly.
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun DreerTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -39,7 +40,7 @@ fun DreerTheme(
         darkTheme -> DarkColors
         else -> LightColors
     }
-    MaterialTheme(
+    MaterialExpressiveTheme(
         colorScheme = colorScheme,
         typography = DreerTypography,
         content = content,
