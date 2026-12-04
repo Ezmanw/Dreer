@@ -64,9 +64,14 @@ for i in range(pn):
     out.close()
 assert out, "vendor_a not found"
 subprocess.run(["fsck.erofs", "--extract=vendor_x", "vendor.img"], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-apexes = sorted(x[:-5] for x in os.listdir("vendor_x/apex") if x.endswith(".apex"))
+import zipfile
 groups = collections.defaultdict(list)
-for a in apexes: groups[a.rsplit(".", 1)[0]].append(a)
+for x in sorted(os.listdir("vendor_x/apex")):
+    if not x.endswith(".apex"): continue
+    with zipfile.ZipFile("vendor_x/apex/" + x) as z:
+        m = z.read("apex_manifest.pb")
+    assert m[0] == 0x0a
+    groups[m[2:2 + m[1]].decode()].append(x[:-5])
 for module, names in sorted(groups.items()):
     if len(names) < 2: continue
     pick = next((n for n in names if "nonsecure" in n), names[0])
