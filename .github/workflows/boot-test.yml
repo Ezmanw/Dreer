@@ -1,0 +1,36 @@
+name: Boot test (Android 17 bundle)
+on: workflow_dispatch
+jobs:
+  boot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: Fetch bundle and boot under QEMU
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq qemu-system-arm >/dev/null
+          sudo mkdir -p /mnt/bt && sudo chown $USER /mnt/bt && cd /mnt/bt
+          B=https://github.com/Ezmanw/Dreer/releases/download/images-android17
+          for f in kernel ramdisk.img cmdline.txt disk.img.gz; do curl -sSL -o $f "$B/$f"; done
+          ls -la
+          # expand keeping zero blocks sparse
+          python3 - <<'PY'
+          import gzip
+          with gzip.open("disk.img.gz","rb") as i, open("disk.img","wb") as o:
+              pos=0; z=bytes(1<<20)
+              while True:
+                  b=i.read(1<<20)
+                  if not b: break
+                  if b!=z[:len(b)]:
+                      o.seek(pos); o.write(b)
+                  pos+=len(b)
+              o.truncate(pos)
+          PY
+          rm disk.img.gz; du -sh --apparent-size disk.img; du -sh disk.img
+          timeout 900 qemu-system-aarch64 -M virt,gic-version=3 -cpu max -smp 4 -m 4096 \
+            -kernel kernel -initrd ramdisk.img -append "$(cat cmdline.txt)" \
+            -drive if=none,id=disk,format=raw,file=disk.img -device virtio-blk-pci,drive=disk,addr=0x3 \
+            -netdev user,id=n0 -device virtio-net-pci,netdev=n0 \
+            -serial file:serial.log -display none -monitor none || true
+          echo "=== serial log lines: $(wc -l < serial.log)"
+          grep -n -i "init:\|mount\|avb\|vbmeta\|by-name\|panic\|Kernel panic\|boot_completed\|SELinux\|ueventd\|super" serial.log | cut -c1-220 | head -80
+          echo "=== tail"; tail -40 serial.log | cut -c1-220
