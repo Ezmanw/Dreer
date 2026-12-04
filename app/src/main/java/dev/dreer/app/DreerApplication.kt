@@ -1,0 +1,12 @@
+package dev.dreer.app
+
+import android.app.Application
+import dev.dreer.app.data.AppState
+import dev.dreer.app.data.VmController
+
+class DreerApplication : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        AppState.controller = VmController(this, AppState.vmRepository)
+    }
+}

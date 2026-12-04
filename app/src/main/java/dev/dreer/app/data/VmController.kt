@@ -1,0 +1,61 @@
+package dev.dreer.app.data
+
+import android.content.Context
+import dev.dreer.core.AccelMode
+import dev.dreer.core.Arch
+import dev.dreer.core.GpuMode
+import dev.dreer.core.GpuModeSelector
+import dev.dreer.core.QemuBackend
+import dev.dreer.core.RootMethod
+import dev.dreer.core.SensorKind
+import dev.dreer.core.VmConfig
+import dev.dreer.core.VmHandle
+import java.io.File
+
+/** Bridges the UI's VM list to the :core engine. */
+class VmController(context: Context, private val repo: VmRepository) {
+    private val backend = QemuBackend(
+        nativeLibDir = File(context.applicationInfo.nativeLibraryDir),
+        vmsDir = File(context.filesDir, "vms"),
+        accel = {
+            if (AppState.settings.value.cpuAcceleration && kvmAvailable) AccelMode.KVM else AccelMode.TCG
+        },
+    )
+    private val handles = HashMap<String, VmHandle>()
+
+    /** Returns null on success, or a message to show the user. */
+    fun start(vm: Vm): String? {
+        if (!backend.isAvailable()) {
+            return "No VM engine bundled yet. QEMU binaries are not part of this build."
+        }
+        val config = runCatching { toConfig(vm) }.getOrElse { return it.message }
+        if (!backend.supports(config)) return "No engine for ${config.arch} in this build."
+        return runCatching {
+            handles[vm.id] = backend.start(config)
+            repo.setRunning(vm.id, true)
+            null
+        }.getOrElse { it.message ?: "Failed to start" }
+    }
+
+    fun stop(vm: Vm) {
+        handles.remove(vm.id)?.stop()
+        repo.setRunning(vm.id, false)
+    }
+
+    private fun toConfig(vm: Vm): VmConfig {
+        val s = AppState.settings.value
+        val gpu = if (s.gpuAcceleration) GpuModeSelector.forApiLevel(vm.androidApiLevel) else GpuMode.SOFTWARE
+        return VmConfig(
+            name = vm.name,
+            apiLevel = vm.androidApiLevel,
+            arch = if (vm.androidApiLevel <= 4) Arch.ARM else Arch.ARM64,
+            cpuCores = 4,
+            ramMb = 4096,
+            diskGb = 16,
+            gapps = vm.gapps,
+            root = if (vm.root) RootMethod.MAGISK else RootMethod.NONE,
+            gpuMode = gpu,
+            sensorPassthrough = if (s.sensorPassthrough) SensorKind.values().toSet() else emptySet(),
+        )
+    }
+}

@@ -12,6 +12,9 @@ import kotlinx.coroutines.flow.update
 object AppState {
     val vmRepository: VmRepository = InMemoryVmRepository()
 
+    /** Set by DreerApplication once a Context exists. */
+    lateinit var controller: VmController
+
     private val _installed = MutableStateFlow<Set<Int>>(emptySet())
     val installed: StateFlow<Set<Int>> = _installed.asStateFlow()
 

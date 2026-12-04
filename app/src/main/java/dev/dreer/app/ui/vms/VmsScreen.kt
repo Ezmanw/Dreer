@@ -94,7 +94,13 @@ fun VmsScreen() {
     val renderCard: @Composable (Vm) -> Unit = { vm ->
         VmCard(
             vm = vm,
-            onStartStop = { repo.setRunning(vm.id, !vm.running) },
+            onStartStop = {
+                if (vm.running) {
+                    AppState.controller.stop(vm)
+                } else {
+                    AppState.controller.start(vm)?.let { Toast.makeText(context, it, Toast.LENGTH_LONG).show() }
+                }
+            },
             onPip = {
                 context.startActivity(
                     android.content.Intent(context, VmDisplayActivity::class.java)
