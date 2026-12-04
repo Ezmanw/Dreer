@@ -15,13 +15,13 @@ class MainActivity : ComponentActivity() {
         val crashFile = java.io.File(filesDir, "crash.log")
         setContent {
             DreerTheme {
-                var crash by androidx.compose.runtime.remember {
-                    androidx.compose.runtime.mutableStateOf(crashFile.takeIf { it.exists() }?.readText())
+                val crashState = androidx.compose.runtime.remember {
+                    androidx.compose.runtime.mutableStateOf<String?>(crashFile.takeIf { it.exists() }?.readText())
                 }
                 DreerApp()
-                crash?.let { text ->
+                crashState.value?.let { text ->
                     androidx.compose.material3.AlertDialog(
-                        onDismissRequest = { crashFile.delete(); crash = null },
+                        onDismissRequest = { crashFile.delete(); crashState.value = null },
                         title = { androidx.compose.material3.Text("Dreer crashed last time") },
                         text = {
                             androidx.compose.material3.Text(
@@ -37,7 +37,7 @@ class MainActivity : ComponentActivity() {
                             }) { androidx.compose.material3.Text("Copy") }
                         },
                         dismissButton = {
-                            androidx.compose.material3.TextButton(onClick = { crashFile.delete(); crash = null }) {
+                            androidx.compose.material3.TextButton(onClick = { crashFile.delete(); crashState.value = null }) {
                                 androidx.compose.material3.Text("Dismiss")
                             }
                         },
