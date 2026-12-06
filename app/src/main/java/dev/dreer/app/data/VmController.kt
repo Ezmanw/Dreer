@@ -38,10 +38,20 @@ class VmController(context: Context, private val repo: VmRepository) {
     }
 
     /** Copies disks and launches QEMU. Slow (the first start copies the multi-GB disk), so never call on the UI thread. */
-    private fun launch(vm: Vm): String? = runCatching {
-        handles[vm.id] = backend.start(toConfig(vm))
-        null
-    }.getOrElse { it.message ?: "Failed to start" }
+    private fun launch(vm: Vm): String? {
+        startErrors.remove(vm.id)
+        return try {
+            handles[vm.id] = backend.start(toConfig(vm))
+            null
+        } catch (t: Throwable) {
+            val msg = "${t.javaClass.simpleName}: ${t.message ?: "failed to start"}"
+            startErrors[vm.id] = msg
+            msg
+        }
+    }
+
+    /** Why the last start attempt failed, kept so the VM screen can show it. */
+    private val startErrors = java.util.concurrent.ConcurrentHashMap<String, String>()
 
     /**
      * Quick checks run now; the heavy work runs on a background thread so the UI never freezes.
@@ -90,7 +100,11 @@ class VmController(context: Context, private val repo: VmRepository) {
             }
         }.getOrDefault("")
         return buildString {
+            startErrors[vm.id]?.let { append("START FAILED: ").append(it).append("\n") }
             append(backend.processStatus(vm.name))
+            if (startErrors[vm.id] == null && backend.processStatus(vm.name) == "QEMU not started") {
+                append(" (preparing the VM disk, this can take a few minutes the first time)")
+            }
             tail(File(dir, "qemu.log"), 3).takeIf { it.isNotEmpty() }?.let { append("\n").append(it) }
             tail(File(dir, "serial.log"), 4).takeIf { it.isNotEmpty() }?.let { append("\n\nGuest log:\n").append(it) }
         }
