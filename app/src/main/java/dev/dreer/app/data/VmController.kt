@@ -14,6 +14,7 @@ import java.io.File
 
 /** Bridges the UI's VM list to the :core engine. */
 class VmController(context: Context, private val repo: VmRepository) {
+    private val appFilesDir = context.filesDir
     private val backend = QemuBackend(
         nativeLibDir = File(context.applicationInfo.nativeLibraryDir),
         vmsDir = File(context.filesDir, "vms"),
@@ -76,6 +77,23 @@ class VmController(context: Context, private val repo: VmRepository) {
     /** Called when the guest's screen first appears. */
     fun markBooted(vmId: String) {
         repo.getVm(vmId)?.takeIf { it.booting }?.let { repo.upsertVm(it.copy(booting = false)) }
+    }
+
+    /** Live status for the boot screen: process state plus the tail of QEMU's and the guest's logs. */
+    fun diagnostics(vm: Vm): String {
+        val dir = File(appFilesDir, "vms/${vm.name}")
+        fun tail(f: File, n: Int): String = runCatching {
+            java.io.RandomAccessFile(f, "r").use { r ->
+                val len = r.length(); val start = maxOf(0L, len - 4096)
+                r.seek(start); val b = ByteArray((len - start).toInt()); r.readFully(b)
+                String(b).lines().filter { it.isNotBlank() }.takeLast(n).joinToString("\n") { it.take(110) }
+            }
+        }.getOrDefault("")
+        return buildString {
+            append(backend.processStatus(vm.name))
+            tail(File(dir, "qemu.log"), 3).takeIf { it.isNotEmpty() }?.let { append("\n").append(it) }
+            tail(File(dir, "serial.log"), 4).takeIf { it.isNotEmpty() }?.let { append("\n\nGuest log:\n").append(it) }
+        }
     }
 
     /** Human-readable acceleration mode, shown while booting so slow starts are explained. */

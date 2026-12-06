@@ -53,6 +53,7 @@ class QemuBackend(
             .redirectOutput(File(root, "qemu.log"))
             .start()
         running[config.name] = process
+        exited[config.name] = process
         pathsByVm[config.name] = paths
         if (paths.isBundle && paths.hasSnapshot) {
             // A snapshot that dies right away is unusable (stale, corrupt): drop it so the next start is a clean boot.
@@ -69,6 +70,18 @@ class QemuBackend(
             override fun stop() {
                 running.remove(config.name)?.destroy()
             }
+        }
+    }
+
+    private val exited = ConcurrentHashMap<String, Process>()
+
+    /** One line on the QEMU process for [name]: running, or how it ended. */
+    fun processStatus(name: String): String {
+        val p = running[name] ?: exited[name]
+        return when {
+            p == null -> "QEMU not started"
+            p.isAlive -> "QEMU running"
+            else -> "QEMU exited with code ${p.exitValue()}"
         }
     }
 

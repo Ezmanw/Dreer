@@ -14,6 +14,8 @@ import java.io.File
  */
 class VncClient(private val socketFile: File, private val onFrame: (Bitmap) -> Unit) {
     @Volatile private var running = false
+    /** Last connection problem, shown on the boot screen so a stuck start is explained. */
+    @Volatile var lastError: String? = null
     private var socket: LocalSocket? = null
     private var out: DataOutputStream? = null
     private var bitmap: Bitmap? = null
@@ -22,7 +24,7 @@ class VncClient(private val socketFile: File, private val onFrame: (Bitmap) -> U
         running = true
         Thread({
             while (running) {
-                runCatching { loop() }
+                runCatching { loop() }.onFailure { lastError = "${it.javaClass.simpleName}: ${it.message}" }
                 runCatching { socket?.close() }
                 if (running) Thread.sleep(700) // QEMU may not have created the socket yet
             }

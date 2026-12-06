@@ -21,6 +21,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import androidx.compose.runtime.mutableStateOf
 import kotlinx.coroutines.delay
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -67,7 +70,19 @@ class VmDisplayActivity : ComponentActivity() {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         if (bmp == null) {
                             var seconds by remember { mutableIntStateOf(0) }
-                            LaunchedEffect(Unit) { while (true) { delay(1000); seconds++ } }
+                            var diag by remember { mutableStateOf("") }
+                            LaunchedEffect(Unit) {
+                                while (true) {
+                                    delay(1000); seconds++
+                                    if (seconds % 3 == 0) {
+                                        val vm = vmId?.let { AppState.vmRepository.getVm(it) }
+                                        diag = withContext(Dispatchers.IO) {
+                                            (vm?.let { AppState.controller.diagnostics(it) } ?: "") +
+                                                (vnc?.lastError?.let { "\nDisplay: $it" } ?: "")
+                                        }
+                                    }
+                                }
+                            }
                             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(32.dp)) {
                                 CircularProgressIndicator()
                                 Text("Starting $vmName", modifier = Modifier.padding(top = 16.dp), style = MaterialTheme.typography.titleMedium)
@@ -77,6 +92,12 @@ class VmDisplayActivity : ComponentActivity() {
                                     modifier = Modifier.padding(top = 8.dp),
                                     style = MaterialTheme.typography.bodySmall,
                                     textAlign = TextAlign.Center,
+                                )
+                                if (diag.isNotEmpty()) Text(
+                                    diag,
+                                    modifier = Modifier.padding(top = 16.dp),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
                                 )
                             }
                         } else {
