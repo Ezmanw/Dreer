@@ -30,6 +30,7 @@ data class VmPaths(val root: File, val imageDir: File = root) {
  * an ARMv5/v6 board, 4.x an ARMv7 board, 5+ run on the generic `virt` board.
  */
 object QemuCommandBuilder {
+    const val USER_NETWORK = false
 
     fun binaryFor(arch: Arch): String = when (arch) {
         Arch.ARM -> "qemu-system-arm"
@@ -59,7 +60,10 @@ object QemuCommandBuilder {
             args += listOf("-drive", "if=none,id=userdata,format=raw,file=${paths.userdata.path}")
             args += listOf("-device", "virtio-blk-pci,drive=system", "-device", "virtio-blk-pci,drive=userdata")
         }
-        args += listOf("-netdev", "user,id=net0", "-device", "virtio-net-pci,netdev=net0")
+        // The bundled QEMU is built without the "user" (slirp) network backend, so there is no
+        // guest networking yet. Flip USER_NETWORK once the engine ships with slirp.
+        if (USER_NETWORK) args += listOf("-netdev", "user,id=net0", "-device", "virtio-net-pci,netdev=net0")
+        else args += listOf("-nic", "none")
         args += listOf("-serial", "file:${paths.serialLog.path}")
 
         args += gpuArgs(config.gpuMode)
