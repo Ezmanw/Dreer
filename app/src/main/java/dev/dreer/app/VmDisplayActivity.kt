@@ -93,6 +93,11 @@ class VmDisplayActivity : ComponentActivity() {
                                     style = MaterialTheme.typography.bodySmall,
                                     textAlign = TextAlign.Center,
                                 )
+                                Text(
+                                    "Dreer " + packageManager.getPackageInfo(packageName, 0).versionName,
+                                    modifier = Modifier.padding(top = 8.dp),
+                                    style = MaterialTheme.typography.labelSmall,
+                                )
                                 if (diag.isNotEmpty()) Text(
                                     diag,
                                     modifier = Modifier.padding(top = 16.dp),
